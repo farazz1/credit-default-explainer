@@ -59,7 +59,7 @@ def explain(xdf, seed=0, n=5000):
     p = float(model.predict_proba(xdf)[0, 1])
     lime = LimeTabularExplainer(train.values, feature_names=feats, class_names=["no_default", "default"],
                                 categorical_features=cat_idx, mode="classification",
-                                discretize_continuous=True, random_state=seed)
+                                discretize_continuous=True, kernel_width=1.0, random_state=seed)
     e = lime.explain_instance(xr, lambda a: model.predict_proba(pd.DataFrame(a, columns=feats)),
                               num_features=len(feats), num_samples=n, labels=(1,))
     r2 = e.score[1] if isinstance(e.score, dict) else e.score
@@ -100,6 +100,8 @@ if go:
         st.subheader("LIME")
         st.write(f"Local weighted fidelity (R²): **{r2:.3f}**")
         st.write(f"Black-box prediction: **{p:.3f}**  |  LIME surrogate prediction: **{lp:.3f}**")
+        if abs(p - lp) > 0.15:
+            st.warning("LIME's local model differs noticeably from the real model here. Interpret LIME with caution.")
     with d2:
         st.subheader("SHAP (probability scale)")
         recon = base + sw.sum()
@@ -124,7 +126,7 @@ if go:
     st.write(f"The model estimates a **{p:.0%}** chance this customer misses next month's payment, "
              f"compared with about {base:.0%} for an average customer. According to SHAP, the most "
              f"influential factors are: {', '.join(parts)}.")
-    fid = "low, so treat LIME's ranking with caution" if r2 < 0.3 else "moderate"
+    fid = "low, so treat LIME's ranking with caution" if r2 < 0.3 else ("moderate" if r2 < 0.6 else "high")
     st.info("**Limitations:** These explanations describe how the model behaves, not why the customer "
             "will actually behave a certain way, and they do not show cause and effect. "
             f"LIME is an approximation built from random nearby cases; its fidelity here is {fid}, "
