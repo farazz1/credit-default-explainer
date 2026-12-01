@@ -1,0 +1,4 @@
+model,AUC,F1
+LogReg,0.716,0.3717
+RandomForest,0.7735,0.4611
+XGBoost,0.7775,0.4602
